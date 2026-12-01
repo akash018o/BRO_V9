@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>B.R.O. OS V9 — 4D Holographic AI</title>
+<style>
+  :root {
+    --primary: #38bdf8;
+    --secondary: #eab308;
+    --accent: #e0f2fe;
+    --bg: #060911;
+    --card-alpha: 0.78;
+    --font-sz: 13.5px;
+    --line: rgba(255, 255, 255, 0.085);
+    --line-hi: rgba(255, 255, 255, 0.17);
+    --text: #eef2f8;
+    --muted: #8b96ab;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  #bg4d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  .vignette {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(circle at 56% 48%, transparent 32%, rgba(4, 6, 12, 0.72) 100%);
+  }
+  .app {
+    position: relative; z-index: 2;
+    display: grid; grid-template-columns: 306px 1fr;
+    height: 100vh; width: 100vw; gap: 14px; padding: 14px;
+  }
+  /* Zero backdrop-filter GPU tax -> pre-tinted deep obsidian translucent glass! */
+  .glass {
+    background: rgba(12, 15, 24, var(--card-alpha));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* LEFT RAIL */
+  .rail { display: flex; flex-direction: column; gap: 10px; padding: 14px; overflow-y: auto; }
+  .core-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
+  #coreCanvas { width: 210px; height: 210px; }
+  .status-pill {
+    font-family: Consolas, monospace; font-size: 10.5px; font-weight: 600;
+    color: var(--text); text-align: center; padding: 5px 12px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line);
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .mic-tag { font-size: 10px; color: var(--muted); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hw-badges { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+  .hw-b { font-family: Consolas, monospace; font-size: 9px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+  .hw-b.ok { color: #34d399; border-color: rgba(52, 211, 153, 0.35); background: rgba(16, 185, 129, 0.08); }
+
+  .card { background: rgba(255, 255, 255, 0.028); border: 1px solid var(--line); border-radius: 13px; padding: 11px; }
+  .card-title {
+    font-family: Consolas, monospace; font-size: 10px; font-weight: 700;
+    color: var(--muted); letter-spacing: 1.2px; margin-bottom: 9px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .timer-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .timer-val { font-family: Consolas, monospace; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .timer-val.active { color: #f59e0b; }
+
+  .tel-row { display: grid; grid-template-columns: 30px 1fr 64px; align-items: center; gap: 8px; margin-bottom: 6px; font-family: Consolas, monospace; font-size: 10px; color: var(--muted); }
+  .bar-track { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+  .bar-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, var(--secondary), var(--primary)); transition: width 0.35s ease; }
+  .slider-row { display: grid; grid-template-columns: 30px 1fr 28px; align-items: center; gap: 8px; margin-top: 7px; font-family: Consolas, monospace; font-size: 10px; color: var(--muted); }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; height: 4px; }
+
+  .deck { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .deck-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+
+  .btn {
+    background: rgba(255, 255, 255, 0.045); color: var(--text);
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 7px 10px; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.095); border-color: var(--line-hi); transform: translateY(-1px); }
+  .btn-primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #050811; border: none; font-weight: 700; }
+  .btn-primary:hover { filter: brightness(1.1); color: #050811; }
+  .btn-danger { background: rgba(220, 38, 38, 0.14); border-color: rgba(248, 113, 113, 0.28); color: #fca5a5; }
+  .btn-danger:hover { background: rgba(220, 38, 38, 0.28); border-color: rgba(248, 113, 113, 0.55); }
+  .btn-sm { padding: 4px 9px; font-size: 10.5px; border-radius: 8px; }
+
+  /* RIGHT WORKSPACE */
+  .main { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; gap: 10px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tab {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .tab.active { color: var(--text); background: rgba(255,255,255,0.09); border-color: var(--line-hi); }
+  .pill { font-family: Consolas, monospace; font-size: 10px; color: var(--muted); background: rgba(255,255,255,0.04); border: 1px solid var(--line); padding: 4px 9px; border-radius: 8px; }
+
+  .persona-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; flex-wrap: wrap; }
+  .p-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .p-chip {
+    font-family: Consolas, monospace; font-size: 10.5px; font-weight: 700;
+    padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    background: rgba(255,255,255,0.035); color: var(--muted); border: 1px solid var(--line); transition: all 0.15s;
+  }
+  .p-chip:hover { color: var(--text); border-color: var(--line-hi); }
+  .p-chip.active { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #050811; border-color: transparent; }
+
+  .seg { display: inline-flex; background: rgba(0,0,0,0.34); border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; }
+  .seg button {
+    border: none; background: transparent; color: var(--muted); font-family: Consolas, monospace;
+    font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 999px; cursor: pointer; transition: all 0.14s;
+  }
+  .seg button.active { background: var(--primary); color: #050811; }
+
+  .panel { flex: 1; min-height: 0; display: none; flex-direction: column; padding: 13px; overflow: hidden; }
+  .panel.active { display: flex; }
+
+  /* CHAT CONSOLE */
+  .chat-feed { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 8px 12px 2px; user-select: text; }
+  .msg {
+    max-width: 82%; padding: 11px 14px; border-radius: 15px;
+    border: 1px solid var(--line); line-height: 1.54; font-size: var(--font-sz);
+    animation: fadeUp 0.16s ease;
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.user { align-self: flex-end; background: rgba(255,255,255,0.075); border-color: rgba(255,255,255,0.14); }
+  .msg.bro { align-self: flex-start; background: rgba(10, 12, 20, 0.78); }
+  .msg.err { align-self: flex-start; background: rgba(65, 16, 22, 0.68); border-color: rgba(248,113,113,0.38); }
+  .msg-hdr { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: Consolas, monospace; font-size: 10px; font-weight: 700; margin-bottom: 5px; color: var(--primary); }
+  .msg.user .msg-hdr { color: var(--accent); }
+  .msg.err .msg-hdr { color: #fca5a5; }
+  .meta-tag { font-size: 9px; color: var(--muted); font-weight: 500; margin-left: 6px; }
+  .msg-body { white-space: pre-wrap; word-break: break-word; }
+  .msg-body code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; font-family: Consolas, monospace; font-size: 12px; }
+  .msg-body pre { margin-top: 7px; padding: 10px 12px; border-radius: 10px; background: rgba(5,7,12,0.84); border: 1px solid var(--line); overflow-x: auto; font-family: Consolas, monospace; font-size: 12px; }
+
+  .mic-strip { display: flex; flex-direction: column; gap: 5px; padding: 6px 2px 4px; }
+  .heard-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); gap: 8px; }
+  .heard-row .live { color: var(--text); font-weight: 600; }
+  .meter-wrap { height: 4px; width: 100%; border-radius: 99px; background: rgba(255,255,255,0.07); overflow: hidden; }
+  .meter-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, var(--secondary), var(--primary)); transition: width 0.05s linear; }
+
+  .quick-bar { display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 0 8px; }
+  .qchip {
+    font-size: 10.5px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+    background: rgba(255,255,255,0.035); color: var(--muted); border: 1px solid var(--line); transition: all 0.14s;
+  }
+  .qchip:hover { color: var(--text); border-color: var(--line-hi); background: rgba(255,255,255,0.07); }
+
+  .dock { display: flex; align-items: center; gap: 7px; padding: 7px 8px; background: rgba(9, 11, 18, 0.85); border: 1px solid var(--line-hi); border-radius: 14px; }
+  .dock input[type="text"] { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-size: 13.5px; padding: 6px 8px; }
+  .dock input::placeholder { color: var(--muted); }
+
+  /* FORMS & LISTS */
+  .scroll-pane { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+  .form-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .inp, select, textarea {
+    background: rgba(9, 11, 18, 0.90); color: var(--text);
+    border: 1px solid var(--line); border-radius: 9px;
+    padding: 7px 10px; font-size: 12.5px; outline: none; font-family: inherit;
+  }
+  .inp:focus, select:focus, textarea:focus { border-color: var(--primary); }
+  .grow { flex: 1; min-width: 135px; }
+  .list-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; border-radius: 11px; background: rgba(255,255,255,0.03); border: 1px solid var(--line);
+  }
+  .list-name { font-weight: 600; color: var(--text); min-width: 115px; font-size: 12.5px; }
+  .list-sub { flex: 1; font-family: Consolas, monospace; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); cursor: pointer; }
+  .chk input { accent-color: var(--primary); width: 15px; height: 15px; }
+  .hint { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; line-height: 1.48; }
+  input[type="color"] { width: 34px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: transparent; cursor: pointer; padding: 1px; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 99;
+    padding: 10px 16px; border-radius: 11px; font-size: 12.5px; font-weight: 600;
+    background: rgba(20, 24, 38, 0.95); border: 1px solid var(--primary); color: var(--text);
+    box-shadow: 0 12px 34px rgba(0,0,0,0.58); opacity: 0; transform: translateY(10px);
+    transition: all 0.22s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 99px; }
+</style>
+</head>
+<body>
+<canvas id="bg4d"></canvas>
+<div class="vignette"></div>
+
+<div class="app">
+  <!-- LEFT KINETIC CORE RAIL -->
+  <aside class="rail glass">
+    <div class="core-wrap" onclick="api('/api/talk','POST')" title="Click to Talk / Finish Speaking / Stop Voice">
+      <canvas id="coreCanvas" width="240" height="240"></canvas>
+      <div id="statusPill" class="status-pill">CONNECTING...</div>
+      <div id="activeMicTag" class="mic-tag">Mic: Detecting...</div>
+      <div class="hw-badges">
+        <span id="bKws" class="hw-b">KWS</span>
+        <span id="bVad" class="hw-b">VAD</span>
+        <span id="bKokoro" class="hw-b">KOKORO</span>
+        <span id="bApps" class="hw-b">APPS 0</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="timer-row">
+        <span id="timerVal" class="timer-val">TIMER  00:00</span>
+        <div style="display:flex;gap:5px;">
+          <button class="btn btn-sm" onclick="sendQuick('pomodoro')">25m</button>
+          <button class="btn btn-sm btn-danger" onclick="api('/api/timer/cancel','POST')">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>TELEMETRY (NVML)</span><span id="gpuTag" style="color:var(--muted)">GPU —</span></div>
+      <div class="tel-row"><span>CPU</span><div class="bar-track"><div id="barCpu" class="bar-fill"></div></div><span id="valCpu" style="text-align:right">0%</span></div>
+      <div class="tel-row"><span>RAM</span><div class="bar-track"><div id="barRam" class="bar-fill" style="background:linear-gradient(90deg,#6366f1,#a78bfa)"></div></div><span id="valRam" style="text-align:right">0G</span></div>
+      <div class="tel-row"><span>GPU</span><div class="bar-track"><div id="barGpu" class="bar-fill" style="background:linear-gradient(90deg,#10b981,#34d399)"></div></div><span id="valGpu" style="text-align:right">0%</span></div>
+      <div class="tel-row"><span>BAT</span><div class="bar-track"><div id="barBat" class="bar-fill" style="background:linear-gradient(90deg,#d97706,#e2b068)"></div></div><span id="valBat" style="text-align:right">AC</span></div>
+      <div class="slider-row"><span>VOL</span><input id="volSlider" type="range" min="0" max="100" value="50" onchange="api('/api/volume','POST',{level:+this.value})" /><span id="valVol">50</span></div>
+      <div class="slider-row"><span>BRI</span><input id="briSlider" type="range" min="10" max="100" value="75" onchange="api('/api/brightness','POST',{level:+this.value})" /><span id="valBri">75</span></div>
+    </div>
+
+    <div class="card" style="flex:1">
+      <div class="card-title"><span>QUICK DECK</span></div>
+      <div class="deck">
+        <button class="btn" onclick="seeScreen()">See Screen</button>
+        <button class="btn" onclick="sendQuick('take screenshot')">Screenshot</button>
+        <button class="btn" onclick="resyncMic()">Re-Sync BT</button>
+        <button class="btn" onclick="testActiveVoice()">Test Voice</button>
+        <button class="btn" onclick="sendQuick('coding mode')">Coding Mode</button>
+        <button class="btn" onclick="sendQuick('btc price')">BTC Live</button>
+        <button class="btn" onclick="sendQuick('network info')">Wi-Fi / IP</button>
+        <button id="orbBtn" class="btn btn-primary" onclick="toggleOrb()">Orb: ON</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT WORKSPACE -->
+  <section class="main">
+    <header class="topbar glass">
+      <div class="tabs">
+        <button class="tab active" data-tab="console" onclick="switchTab('console')">Console</button>
+        <button class="tab" data-tab="control" onclick="switchTab('control')">Control Center</button>
+        <button class="tab" data-tab="personas" onclick="switchTab('personas')">AI Personas</button>
+        <button class="tab" data-tab="modes" onclick="switchTab('modes')">Modes & Macros</button>
+        <button class="tab" data-tab="apps" onclick="switchTab('apps')">Apps & Memory</button>
+        <button class="tab" data-tab="settings" onclick="switchTab('settings')">Settings & Studio</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="modelPill" class="pill">HYBRID · TIER 1 + GROQ</span>
+        <button class="btn btn-sm btn-danger" onclick="quitApp()">Quit</button>
+      </div>
+    </header>
+
+    <div class="persona-bar glass">
+      <div id="personaChips" class="p-group"></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <select id="skillSelect" onchange="api('/api/skill','POST',{style:this.value})" style="padding:4px 8px;font-size:11px;"></select>
+        <div class="seg" title="WAKE = sherpa-onnx streaming wake word | ACTIVE = Silero VAD no-wake | F8 = Push-to-Talk">
+          <button id="lm-wake" onclick="setListenMode('wake')">WAKE</button>
+          <button id="lm-active" onclick="setListenMode('active')">ACTIVE</button>
+          <button id="lm-push" onclick="setListenMode('push')">F8</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: CONSOLE -->
+    <div id="tab-console" class="panel glass active">
+      <div id="chatFeed" class="chat-feed"></div>
+      <div class="mic-strip">
+        <div class="heard-row">
+          <span id="heardText">Ready — Say Jarvis / Ultron / Vision / Bro, or press F8</span>
+          <button class="btn btn-sm" onclick="api('/api/clear','POST')">Clear</button>
+        </div>
+        <div class="meter-wrap"><div id="liveMeterFill" class="meter-fill"></div></div>
+      </div>
+      <div class="quick-bar">
+        <button class="qchip" onclick="seeScreen()">Explain screen</button>
+        <button class="qchip" onclick="sendQuick('explain this')">Explain highlighted</button>
+        <button class="qchip" onclick="sendQuick('weather')">Live weather</button>
+        <button class="qchip" onclick="sendQuick('top processes')">Heavy RAM apps</button>
+        <button class="qchip" onclick="sendQuick('open chrome and set volume to 35')">Test compound cmd</button>
+        <button class="qchip" onclick="sendQuick('system stats')">Full PC stats</button>
+      </div>
+      <div class="dock">
+        <input id="chatInput" type="text" placeholder="Type any command (Tier 1 <20ms -> Auto-Failover AI) or press F8..." onkeydown="if(event.key==='Enter') sendInput()" />
+        <button id="talkBtn" class="btn btn-sm btn-primary" onclick="api('/api/talk','POST')">Talk (F8)</button>
+        <button class="btn btn-sm btn-danger" onclick="api('/api/stop_tts','POST')">Stop</button>
+        <button class="btn btn-sm btn-primary" onclick="sendInput()">Send</button>
+      </div>
+    </div>
+
+    <!-- TAB 2: CONTROL CENTER -->
+    <div id="tab-control" class="panel glass">
+      <div class="scroll-pane">
+        <div class="card">
+          <div class="card-title"><span>MEDIA, WINDOWS & HARDWARE DECK</span></div>
+          <div class="deck-4" style="margin-bottom:8px;">
+            <button class="btn" onclick="runTool('media_control',{action:'previous'})">⏮ Prev Track</button>
+            <button class="btn btn-primary" onclick="runTool('media_control',{action:'play_pause'})">⏯ Play / Pause</button>
+            <button class="btn" onclick="runTool('media_control',{action:'next'})">⏭ Next Track</button>
+            <button class="btn" onclick="runTool('set_volume',{mute:true})">🔇 Mute Audio</button>
+            <button class="btn" onclick="runTool('set_volume',{mute:false})">🔊 Unmute</button>
+            <button class="btn" onclick="runTool('set_brightness',{level:25})">🌙 Bri 25%</button>
+            <button class="btn" onclick="runTool('set_brightness',{level:65})">☀ Bri 65%</button>
+            <button class="btn" onclick="runTool('set_brightness',{level:100})">⚡ Bri 100%</button>
+          </div>
+          <div class="deck-4">
+            <button class="btn" onclick="runTool('window_control',{action:'show_desktop'})">Show Desktop</button>
+            <button class="btn" onclick="runTool('window_control',{action:'snap_left'})">Snap Left</button>
+            <button class="btn" onclick="runTool('window_control',{action:'snap_right'})">Snap Right</button>
+            <button class="btn" onclick="runTool('window_control',{action:'switch_window'})">Alt+Tab</button>
+            <button class="btn" onclick="runTool('open_bluetooth_settings',{})">Bluetooth</button>
+            <button class="btn" onclick="runTool('organize_downloads',{})">Sort Downloads</button>
+            <button class="btn" onclick="runTool('empty_recycle_bin',{})">Empty Trash</button>
+            <button class="btn" onclick="runTool('power_action',{action:'lock'})">🔒 Lock PC</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>QUICK LAUNCH APPS</span><button class="btn btn-sm" onclick="api('/api/apps/reindex','POST').then(r=>toast('Indexed '+r.count+' installed apps'))">Re-Index Windows Apps</button></div>
+          <div id="quickAppsGrid" class="deck-4"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>LIVE RAM PROCESS MANAGER (1-CLICK KILL)</span></div>
+          <div id="procList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: AI PERSONAS & REAL VOICES -->
+    <div id="tab-personas" class="panel glass">
+      <div class="scroll-pane">
+        <div class="card">
+          <div class="card-title">
+            <span>CONFIGURE PERSONAS (JARVIS / ULTRON / VISION / BRO / CUSTOM)</span>
+            <div style="display:flex;gap:6px;">
+              <select id="editPersonaSel" onchange="loadPersonaEditor()" style="padding:4px 10px;font-size:11px;"></select>
+              <button class="btn btn-sm btn-primary" onclick="previewEditorVoice()">▶ Test Voice</button>
+            </div>
+          </div>
+          <div class="hint">
+            <b>Kokoro Local</b> speaks offline in ~150ms (great for Jarvis, Ultron, Vision). <b>Edge Neural</b> gives authentic Indian Hinglish for Bro. Saving automatically rebuilds your <code>sherpa-onnx</code> streaming wake words!
+          </div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--muted);width:95px;">Display Name:</span>
+            <input id="peDisplay" class="inp" style="width:165px" />
+            <span style="font-size:11px;color:var(--muted);width:88px;">Wake Words:</span>
+            <input id="peWakes" class="inp grow" placeholder="comma-separated (e.g. nova, hey nova)" />
+          </div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--muted);width:95px;">TTS Engine:</span>
+            <select id="peTtsMode" style="width:165px"><option value="kokoro">Kokoro Local (150ms)</option><option value="edge">Edge Neural (Hinglish)</option></select>
+            <select id="peKokoroVoice" class="grow"></select>
+            <select id="peEdgeVoice" class="grow"></select>
+          </div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--muted);width:95px;">Pitch (Hz):</span>
+            <input id="pePitch" type="range" min="-20" max="16" step="2" style="width:110px" oninput="document.getElementById('pePitchVal').textContent=this.value+'Hz'" />
+            <span id="pePitchVal" style="font-family:Consolas,monospace;font-size:11px;width:44px;">0Hz</span>
+            <span style="font-size:11px;color:var(--muted);">Kokoro Speed:</span>
+            <input id="peKSpeed" type="range" min="0.80" max="1.30" step="0.02" style="width:105px" oninput="document.getElementById('peKSpeedVal').textContent=Number(this.value).toFixed(2)+'x'" />
+            <span id="peKSpeedVal" style="font-family:Consolas,monospace;font-size:11px;width:44px;">1.00x</span>
+          </div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--muted);width:95px;">Theme Colors:</span>
+            <label class="chk">Primary <input id="pePri" type="color" /></label>
+            <label class="chk">Secondary <input id="peSec" type="color" /></label>
+            <label class="chk">Bg <input id="peBg" type="color" /></label>
+            <input id="peGreet" class="inp grow" placeholder="Activation greeting..." />
+          </div>
+          <div class="form-row" style="margin-bottom:10px;">
+            <textarea id="pePrompt" class="grow" rows="3" placeholder="System personality prompt..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="savePersonaEditor()">Save Persona & Rebuild Wake Engine</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: MODES & MACROS -->
+    <div id="tab-modes" class="panel glass">
+      <div class="scroll-pane">
+        <div class="card">
+          <div class="card-title">CUSTOM 0ms VOICE MACROS</div>
+          <div class="form-row">
+            <input id="trPhrase" class="inp" placeholder="When I say... (e.g. lofi music)" style="width:205px" />
+            <select id="trTool" style="width:185px"></select>
+            <input id="trArg" class="inp grow" placeholder="Argument (optional)" />
+            <button class="btn btn-primary" onclick="addTrigger()">+ Add Macro</button>
+          </div>
+          <div id="triggersList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">SYSTEM ROUTINES (MULTI-STEP MODES)</div>
+          <div class="form-row">
+            <input id="rtName" class="inp" placeholder="Routine name" style="width:175px" />
+            <input id="rtApps" class="inp grow" placeholder="Apps (chrome, vscode)" />
+            <input id="rtUrls" class="inp grow" placeholder="URLs (optional)" />
+          </div>
+          <div class="form-row">
+            <input id="rtVol" class="inp" placeholder="Vol%" style="width:62px" />
+            <input id="rtBri" class="inp" placeholder="Bri%" style="width:62px" />
+            <input id="rtTimer" class="inp" placeholder="Timer(m)" style="width:76px" />
+            <select id="rtPersona"></select>
+            <select id="rtSkill"></select>
+            <button class="btn btn-primary" onclick="addRoutine()">+ Save Mode</button>
+          </div>
+          <div id="routinesList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: APPS, ALARMS, MEMORY & WHATSAPP -->
+    <div id="tab-apps" class="panel glass">
+      <div class="scroll-pane">
+        <div class="card">
+          <div class="card-title"><span>CUSTOM APPS & WEBSITES (AUTO-INDEXED APPS WORK AUTOMATICALLY!)</span></div>
+          <div class="form-row">
+            <input id="appName" class="inp" placeholder="Voice name" style="width:165px" />
+            <input id="appPath" class="inp grow" placeholder=".exe / .lnk / folder / https://..." />
+            <button class="btn" onclick="browseApp()">Browse</button>
+            <button class="btn btn-primary" onclick="addApp()">+ Add</button>
+          </div>
+          <div id="appsList" style="display:flex;flex-direction:column;gap:5px;max-height:190px;overflow-y:auto;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">SCHEDULED ALARMS</div>
+          <div class="form-row">
+            <input id="alTime" class="inp" placeholder="HH:MM (24h)" style="width:165px" />
+            <input id="alLabel" class="inp grow" placeholder="Label (e.g. Gym / Meeting)" />
+            <button class="btn btn-primary" onclick="addAlarm()">+ Set Alarm</button>
+          </div>
+          <div id="alarmList" style="display:flex;flex-direction:column;gap:5px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">PERSISTENT MEMORY & WHATSAPP CONTACTS</div>
+          <div class="form-row">
+            <input id="memInput" class="inp grow" placeholder="Save a permanent fact..." />
+            <button class="btn btn-primary" onclick="addMemory()">+ Remember</button>
+          </div>
+          <div id="memList" style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px;"></div>
+          <div class="form-row">
+            <input id="waName" class="inp" placeholder="Contact (mom)" style="width:165px" />
+            <input id="waPhone" class="inp grow" placeholder="Phone (919876543210)" />
+            <button class="btn btn-primary" onclick="addContact()">+ Save Contact</button>
+          </div>
+          <div id="waList" style="display:flex;flex-direction:column;gap:5px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: SETTINGS & VISUAL STUDIO -->
+    <div id="tab-settings" class="panel glass">
+      <div class="scroll-pane">
+        <div class="card">
+          <div class="card-title">
+            <span>1. HYBRID AI KEYS (TIER 2 GROQ + GEMINI VISION + TIER 3 OLLAMA)</span>
+            <button class="btn btn-sm btn-primary" onclick="fetchModels()">Fetch Models & Test</button>
+          </div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--muted);width:95px;">Pipeline Mode:</span>
+            <select id="cfgProvider" onchange="onProviderChange()" class="grow"></select>
+            <input id="cfgUrl" class="inp grow" placeholder="Base URL" />
+          </div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--text);width:95px;font-weight:600;">Groq Key:</span>
+            <input id="cfgGroqKey" class="inp grow" type="password" placeholder="gsk_... (free at console.groq.com)" />
+            <select id="cfgGroqStt" style="width:180px"></select>
+          </div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--primary);width:95px;font-weight:600;">Gemini Key:</span>
+            <input id="cfgGeminiKey" class="inp grow" type="password" placeholder="AQ... (See Screen vision + backup)" />
+          </div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--muted);width:95px;">Other Key:</span>
+            <input id="cfgOtherKey" class="inp grow" type="password" placeholder="Optional: Cerebras / OpenRouter key" />
+          </div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--muted);width:95px;">Chat Model:</span>
+            <select id="cfgChatModel" class="grow"></select>
+            <span style="font-size:11px;color:var(--muted);width:88px;">Vision Model:</span>
+            <select id="cfgVisModel" class="grow"></select>
+          </div>
+          <div class="form-row">
+            <input id="cfgUserName" class="inp" placeholder="Call me..." style="width:125px" />
+            <input id="cfgCustomInst" class="inp grow" placeholder="Global AI rule..." />
+            <select id="cfgMemTurns" style="width:100px"><option value="4">4 turns</option><option value="6">6 turns</option><option value="8">8 turns</option><option value="12">12 turns</option></select>
+          </div>
+          <div class="form-row" style="margin-bottom:0">
+            <label class="chk"><input id="cfgFastMode" type="checkbox" /> Fast Mode</label>
+            <label class="chk"><input id="cfgAutoFailover" type="checkbox" /> Auto-Failover</label>
+            <label class="chk"><input id="cfgOllamaFallback" type="checkbox" /> Local Ollama Backup</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. WAKE ENGINE (SHERPA-ONNX), SILERO VAD, AUDIO DUCKING & EARBUDS</span>
+            <button class="btn btn-sm" onclick="resyncMic()">Re-Scan Mics</button>
+          </div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--muted);width:95px;">Mic Gain:</span>
+            <input id="cfgGain" type="range" min="1.0" max="6.0" step="0.2" style="width:115px" oninput="document.getElementById('cfgGainVal').textContent=Number(this.value).toFixed(1)+'x'" />
+            <span id="cfgGainVal" style="font-family:Consolas,monospace;font-size:11px;width:40px;">2.2x</span>
+            <span style="font-size:11px;color:var(--muted);">Wake Sensitivity:</span>
+            <input id="cfgKwsThresh" type="range" min="0.12" max="0.50" step="0.02" style="width:115px" oninput="document.getElementById('cfgKwsVal').textContent=Number(this.value).toFixed(2)" title="Lower = easier to trigger" />
+            <span id="cfgKwsVal" style="font-family:Consolas,monospace;font-size:11px;width:36px;">0.25</span>
+          </div>
+          <div class="form-row">
+            <select id="cfgMic" class="grow"></select>
+            <select id="cfgHotkey" style="width:74px"><option>F8</option><option>F9</option><option>F10</option></select>
+            <select id="cfgSilence" style="width:130px">
+              <option value="0.50">End Pause 0.50s</option><option value="0.65">End Pause 0.65s</option><option value="0.95">End Pause 0.95s</option><option value="1.40">End Pause 1.40s</option>
+            </select>
+          </div>
+          <div class="form-row" style="margin-bottom:0">
+            <label class="chk"><input id="cfgDucking" type="checkbox" /> Auto-Duck Music (15% while listening)</label>
+            <label class="chk"><input id="cfgBtGuard" type="checkbox" /> Bluetooth HD Guard</label>
+            <label class="chk"><input id="cfgTtsOn" type="checkbox" /> Speak Replies</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">3. VISUAL STUDIO & ZERO-TERMINAL DESKTOP LAUNCHER</div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--muted);width:85px;">Card Opacity:</span>
+            <input id="cfgOpacity" type="range" min="0.55" max="0.95" step="0.03" style="width:105px" oninput="applyVisualPrefs()" />
+            <span style="font-size:11px;color:var(--muted);">4D Speed:</span>
+            <input id="cfgAnimSpd" type="range" min="0.2" max="2.0" step="0.1" style="width:95px" />
+            <span style="font-size:11px;color:var(--muted);">4D Density:</span>
+            <select id="cfgDensity" style="width:110px"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option><option value="off">Off (0% GPU)</option></select>
+          </div>
+          <div class="form-row">
+            <span style="font-size:11px;color:var(--muted);width:85px;">Orb Size:</span>
+            <input id="cfgOrbSize" type="range" min="84" max="140" step="4" style="width:105px" />
+            <span style="font-size:11px;color:var(--muted);">Font:</span>
+            <input id="cfgFontSz" type="range" min="11.5" max="16.5" step="0.5" style="width:95px" oninput="applyVisualPrefs()" />
+            <label class="chk"><input id="cfgShowOrb" type="checkbox" /> Floating Orb</label>
+            <label class="chk"><input id="cfgSfx" type="checkbox" /> Synth Chimes</label>
+            <label class="chk"><input id="cfgGreet" type="checkbox" /> Greeting</label>
+          </div>
+          <div class="form-row" style="margin-bottom:0">
+            <button class="btn btn-primary" onclick="makeShortcut('desktop')">Create Desktop Icon (BRO V9)</button>
+            <button class="btn" onclick="makeShortcut('startup')">Auto-Start on Windows Boot</button>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" style="padding:12px;font-size:13.5px;" onclick="saveSettings()">Save & Apply All Settings</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let STATE = null;
+let LIVE = { state: 'ONLINE', level: 0, status: 'ONLINE', speaking: false, recording: false, timer: null };
+let lastMsgRev = -1;
+let settingsHydrated = false;
+let currentPersona = { display: 'J.A.R.V.I.S.', primary: '#38bdf8', secondary: '#eab308', accent: '#e0f2fe', bg: '#060911' };
+let mouseX = 0.5, mouseY = 0.5;
+let ripples = [];
+window.addEventListener('mousemove', e => { mouseX = e.clientX / window.innerWidth; mouseY = e.clientY / window.innerHeight; });
+
+async function api(path, method='GET', body=null) {
+  const opts = { method, headers: {} };
+  if (body !== null) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const r = await fetch(path, opts);
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function applyPersonaTheme(p, cfg) {
+  if (!p) return;
+  currentPersona = p;
+  const r = document.documentElement.style;
+  r.setProperty('--primary', p.primary);
+  r.setProperty('--secondary', p.secondary);
+  r.setProperty('--accent', p.accent || '#e2e8f0');
+  r.setProperty('--bg', p.bg || '#060911');
+  if (cfg) {
+    r.setProperty('--card-alpha', String(cfg.ui_opacity ?? 0.78));
+    r.setProperty('--font-sz', (cfg.ui_font_size ?? 13.5) + 'px');
+  }
+}
+
+function applyVisualPrefs() {
+  const r = document.documentElement.style;
+  r.setProperty('--card-alpha', document.getElementById('cfgOpacity').value);
+  r.setProperty('--font-sz', document.getElementById('cfgFontSz').value + 'px');
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+}
+
+function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function formatMsgText(text) {
+  let s = escapeHtml(text);
+  s = s.replace(/```(?:\w+)?\n?([\s\S]*?)```/g, (_, c) => `<pre>${c}</pre>`);
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  return s;
+}
+
+function renderMessages(msgs, rev) {
+  if (rev === lastMsgRev) return;
+  lastMsgRev = rev;
+  ripples.push({ r: 34, alpha: 0.32 });
+  const feed = document.getElementById('chatFeed');
+  feed.innerHTML = msgs.map(m => {
+    const cls = m.error ? 'err' : (m.speaker === 'YOU' ? 'user' : 'bro');
+    const meta = m.meta ? `<span class="meta-tag">[${escapeHtml(m.meta)}]</span>` : '';
+    const copyBtn = m.speaker !== 'YOU'
+      ? `<button class="btn btn-sm" style="padding:2px 6px;font-size:9px" onclick="copyText(this)" data-txt="${escapeHtml(m.text).replace(/"/g,'&quot;')}">Copy</button>` : '';
+    return `<div class="msg ${cls}"><div class="msg-hdr"><span>${escapeHtml(m.speaker)} · ${m.time}${meta}</span>${copyBtn}</div><div class="msg-body">${formatMsgText(m.text)}</div></div>`;
+  }).join('');
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function copyText(btn) {
+  navigator.clipboard.writeText(btn.getAttribute('data-txt')).then(() => { btn.textContent = 'Copied'; setTimeout(() => btn.textContent = 'Copy', 1100); });
+}
+
+function applyStateSnapshot(s) {
+  STATE = s;
+  applyPersonaTheme(s.persona, s.config);
+  document.getElementById('statusPill').textContent = s.status;
+  document.getElementById('activeMicTag').textContent = 'Mic: ' + (s.active_mic || 'Auto');
+
+  // Engine readiness chips
+  document.getElementById('bKws').className = 'hw-b ' + (s.kws_ready ? 'ok' : '');
+  document.getElementById('bKws').textContent = s.kws_ready ? 'KWS ✓' : 'KWS (FB)';
+  document.getElementById('bVad').className = 'hw-b ' + (s.vad_ready ? 'ok' : '');
+  document.getElementById('bVad').textContent = s.vad_ready ? 'VAD ✓' : 'VAD (FB)';
+  document.getElementById('bKokoro').className = 'hw-b ' + (s.kokoro_ready ? 'ok' : '');
+  document.getElementById('bKokoro').textContent = s.kokoro_ready ? 'KOKORO ✓' : 'EDGE';
+  document.getElementById('bApps').className = 'hw-b ok';
+  document.getElementById('bApps').textContent = 'APPS ' + (s.indexed_apps_count || 0);
+
+  const pipeLbl = (s.config.provider === 'hybrid' && s.config.groq_api_key)
+    ? `TIER-1 + GROQ (${s.config.chat_model.split('/').pop()})`
+    : `TIER-1 + ${s.config.provider.toUpperCase()}`;
+  document.getElementById('modelPill').textContent = pipeLbl;
+  document.getElementById('orbBtn').textContent = s.config.show_floating_orb ? 'Orb: ON' : 'Orb: OFF';
+
+  const hEl = document.getElementById('heardText');
+  hEl.className = s.heard_active ? 'live' : '';
+  hEl.textContent = `${s.heard_reason || 'Heard'}: ${s.heard}`;
+
+  const tv = document.getElementById('timerVal');
+  if (s.timer) {
+    const m = String(Math.floor(s.timer.remaining / 60)).padStart(2, '0');
+    const sec = String(s.timer.remaining % 60).padStart(2, '0');
+    tv.textContent = `${s.timer.label.slice(0,10).toUpperCase()}  ${m}:${sec}`;
+    tv.classList.add('active');
+  } else {
+    tv.textContent = 'TIMER  00:00';
+    tv.classList.remove('active');
+  }
+
+  const t = s.telemetry;
+  document.getElementById('barCpu').style.width = t.cpu + '%';
+  document.getElementById('valCpu').textContent = t.cpu + '%';
+  document.getElementById('barRam').style.width = t.ram + '%';
+  document.getElementById('valRam').textContent = t.ram_gb;
+  document.getElementById('barGpu').style.width = t.gpu + '%';
+  document.getElementById('valGpu').textContent = t.gpu + '%';
+  document.getElementById('gpuTag').textContent = t.gpu_txt === 'N/A' ? 'GPU —' : t.gpu_txt;
+  document.getElementById('barBat').style.width = t.bat + '%';
+  document.getElementById('valBat').textContent = t.bat_txt;
+  if (document.activeElement.id !== 'volSlider') { document.getElementById('volSlider').value = t.vol; document.getElementById('valVol').textContent = t.vol; }
+  if (document.activeElement.id !== 'briSlider') { document.getElementById('briSlider').value = t.bri; document.getElementById('valBri').textContent = t.bri; }
+
+  renderMessages(s.messages, s.msg_rev);
+  renderLists(s);
+  hydrateSettings(s);
+}
+
+function renderLists(s) {
+  document.getElementById('personaChips').innerHTML = Object.entries(s.config.personas || {}).map(([k, sp]) =>
+    `<button class="p-chip ${s.active_persona === k ? 'active' : ''}" title="${escapeHtml(sp.subtitle || k)}" onclick="switchPersona('${k}')">${escapeHtml(sp.display || k)}</button>`
+  ).join('');
+  ['wake', 'active', 'push'].forEach(m => document.getElementById('lm-' + m).classList.toggle('active', s.config.listen_mode === m));
+
+  const skSel = document.getElementById('skillSelect');
+  if (!skSel.options.length) {
+    Object.keys(s.skill_styles || {}).forEach(k => { skSel.add(new Option('Skill: ' + k, k)); document.getElementById('rtSkill').add(new Option(k, k)); });
+    Object.keys(s.config.personas || {}).forEach(k => { document.getElementById('rtPersona').add(new Option(k, k)); document.getElementById('editPersonaSel').add(new Option(k, k)); });
+    (s.tool_names || []).forEach(tn => document.getElementById('trTool').add(new Option(tn, tn)));
+    (s.kokoro_voices || []).forEach(v => document.getElementById('peKokoroVoice').add(new Option(v.label, v.id)));
+    (s.edge_voices || []).forEach(v => document.getElementById('peEdgeVoice').add(new Option(v.label, v.id)));
+    loadPersonaEditor();
+  }
+  skSel.value = s.config.skill_style || 'AUTO';
+
+  document.getElementById('quickAppsGrid').innerHTML = Object.keys(s.config.allowed_apps || {}).sort().map(name =>
+    `<button class="btn" onclick="api('/api/apps/open','POST',{name:'${escapeHtml(name)}'}).then(()=>toast('Opened ${escapeHtml(name)}'))">${escapeHtml(name)}</button>`
+  ).join('');
+
+  document.getElementById('procList').innerHTML = (s.processes || []).length
+    ? s.processes.map(p => `<div class="list-item"><span class="list-name">${escapeHtml(p.name)}</span><span class="list-sub">PID ${p.pid} · ${p.mb} MB RAM</span><button class="btn btn-sm btn-danger" onclick="killPid(${p.pid},'${escapeHtml(p.name)}')">Kill</button></div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted)">No heavy user apps.</div>';
+
+  document.getElementById('triggersList').innerHTML = Object.entries(s.config.custom_triggers || {}).sort().map(([ph, spec]) =>
+    `<div class="list-item"><span class="list-name">"${escapeHtml(ph)}"</span><span class="list-sub">→ ${escapeHtml(spec)}</span><button class="btn btn-sm btn-danger" onclick="delTrigger('${escapeHtml(ph)}')">✕</button></div>`
+  ).join('');
+
+  document.getElementById('routinesList').innerHTML = Object.entries(s.config.routines || {}).sort().map(([name, sp]) => {
+    const meta = `AI:${sp.persona||'JARVIS'} | Apps:${(sp.apps||[]).join(',')||'—'} | Vol:${sp.volume??'—'}% | Bri:${sp.brightness??'—'}%${sp.timer_min ? ' | '+sp.timer_min+'m' : ''}`;
+    return `<div class="list-item"><span class="list-name">${escapeHtml(name)}</span><span class="list-sub">${escapeHtml(meta)}</span><button class="btn btn-sm btn-primary" onclick="sendQuick('${escapeHtml(name)}')">Activate</button><button class="btn btn-sm btn-danger" onclick="delRoutine('${escapeHtml(name)}')">✕</button></div>`;
+  }).join('');
+
+  document.getElementById('appsList').innerHTML = Object.entries(s.config.allowed_apps || {}).sort().map(([name, path]) =>
+    `<div class="list-item"><span class="list-name">${escapeHtml(name)}</span><span class="list-sub">${escapeHtml(path)}</span><button class="btn btn-sm" onclick="api('/api/apps/open','POST',{name:'${escapeHtml(name)}'})">Open</button><button class="btn btn-sm btn-danger" onclick="delApp('${escapeHtml(name)}')">✕</button></div>`
+  ).join('');
+
+  document.getElementById('alarmList').innerHTML = (s.alarms || []).length
+    ? s.alarms.map(a => `<div class="list-item"><span class="list-name">${escapeHtml(a.time_str)}</span><span class="list-sub" style="color:var(--text)">${escapeHtml(a.label)}</span><button class="btn btn-sm btn-danger" onclick="delAlarm('${a.id}')">✕</button></div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted)">No active alarms.</div>';
+
+  document.getElementById('memList').innerHTML = (s.memories || []).length
+    ? s.memories.map((m, i) => `<div class="list-item"><span class="list-name" style="min-width:84px">${m.time}</span><span class="list-sub" style="color:var(--text)">${escapeHtml(m.fact)}</span><button class="btn btn-sm btn-danger" onclick="delMemory(${i})">✕</button></div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted)">No saved memories yet.</div>';
+
+  document.getElementById('waList').innerHTML = Object.entries(s.config.contacts || {}).sort().map(([name, phone]) =>
+    `<div class="list-item"><span class="list-name">${escapeHtml(name)}</span><span class="list-sub">${escapeHtml(phone || 'No number set')}</span><button class="btn btn-sm btn-danger" onclick="delContact('${escapeHtml(name)}')">✕</button></div>`
+  ).join('');
+}
+
+function hydrateMics(mics, selected) {
+  const micSel = document.getElementById('cfgMic');
+  micSel.innerHTML = `<option value="">Auto Smart Mic (Recommended)</option>` +
+    (mics || []).map(m => `<option value="${m.index}">${escapeHtml(m.label)}</option>`).join('');
+  micSel.value = selected === null || selected === undefined ? '' : String(selected);
+}
+
+function hydrateSettings(s) {
+  if (settingsHydrated) return;
+  settingsHydrated = true;
+  const c = s.config;
+  const provSel = document.getElementById('cfgProvider');
+  provSel.innerHTML = Object.entries(s.presets).map(([k, v]) => `<option value="${k}">${escapeHtml(v.label)}</option>`).join('');
+  provSel.value = c.provider || 'hybrid';
+
+  document.getElementById('cfgUrl').value = c.base_url || '';
+  document.getElementById('cfgGroqKey').value = c.groq_api_key || '';
+  document.getElementById('cfgGeminiKey').value = c.gemini_api_key || '';
+  document.getElementById('cfgOtherKey').value = c.other_api_key || '';
+  document.getElementById('cfgGroqStt').innerHTML = (s.groq_stt_models || []).map(m => `<option value="${m}">${m}</option>`).join('');
+  document.getElementById('cfgGroqStt').value = c.groq_stt_model || 'whisper-large-v3';
+  populateModelDropdowns(s.available_models, s.gemini_models, c.chat_model, c.vision_model);
+
+  document.getElementById('cfgUserName').value = c.user_name || 'Boss';
+  document.getElementById('cfgCustomInst').value = c.custom_instructions || '';
+  document.getElementById('cfgMemTurns').value = String(c.memory_turns || 6);
+  document.getElementById('cfgFastMode').checked = !!c.fast_mode;
+  document.getElementById('cfgAutoFailover').checked = c.auto_failover !== false;
+  document.getElementById('cfgOllamaFallback').checked = c.ollama_fallback !== false;
+
+  document.getElementById('cfgGain').value = c.mic_gain ?? 2.2;
+  document.getElementById('cfgGainVal').textContent = Number(c.mic_gain ?? 2.2).toFixed(1) + 'x';
+  document.getElementById('cfgKwsThresh').value = c.kws_threshold ?? 0.25;
+  document.getElementById('cfgKwsVal').textContent = Number(c.kws_threshold ?? 0.25).toFixed(2);
+  hydrateMics(s.mics, c.mic_device_index);
+  document.getElementById('cfgHotkey').value = c.talk_hotkey || 'F8';
+  document.getElementById('cfgSilence').value = String(c.silence_timeout || 0.65);
+  document.getElementById('cfgDucking').checked = c.audio_ducking !== false;
+  document.getElementById('cfgBtGuard').checked = c.bt_hd_audio_guard !== false;
+  document.getElementById('cfgTtsOn').checked = c.tts_enabled !== false;
+
+  document.getElementById('cfgOpacity').value = c.ui_opacity ?? 0.78;
+  document.getElementById('cfgAnimSpd').value = c.anim_speed ?? 1.0;
+  document.getElementById('cfgDensity').value = c.anim_density || 'med';
+  document.getElementById('cfgOrbSize').value = c.orb_size ?? 98;
+  document.getElementById('cfgFontSz').value = c.ui_font_size ?? 13.5;
+  document.getElementById('cfgShowOrb').checked = c.show_floating_orb !== false;
+  document.getElementById('cfgSfx').checked = c.sound_fx !== false;
+  document.getElementById('cfgGreet').checked = c.startup_greeting !== false;
+}
+
+function populateModelDropdowns(chatModels, visModels, chatVal, visVal) {
+  const cl = Array.from(new Set([...(chatModels || []), chatVal].filter(Boolean)));
+  const vl = Array.from(new Set([...(visModels || []), 'qwen3-vl:8b-instruct', visVal].filter(Boolean)));
+  const cSel = document.getElementById('cfgChatModel');
+  const vSel = document.getElementById('cfgVisModel');
+  cSel.innerHTML = cl.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+  vSel.innerHTML = vl.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+  cSel.value = chatVal; vSel.value = visVal;
+}
+
+function onProviderChange() {
+  if (!STATE) return;
+  const pr = STATE.presets[document.getElementById('cfgProvider').value];
+  if (pr) {
+    document.getElementById('cfgUrl').value = pr.base_url;
+    populateModelDropdowns(pr.models, STATE.gemini_models, pr.chat_model, pr.vision_model);
+  }
+}
+
+function loadPersonaEditor() {
+  if (!STATE) return;
+  const key = document.getElementById('editPersonaSel').value || STATE.active_persona;
+  const sp = (STATE.config.personas || {})[key];
+  if (!sp) return;
+  document.getElementById('peDisplay').value = sp.display || key;
+  document.getElementById('peWakes').value = (sp.wake_words || []).join(', ');
+  document.getElementById('peTtsMode').value = sp.tts_mode || 'kokoro';
+  document.getElementById('peKokoroVoice').value = sp.kokoro_voice || 'bm_george';
+  document.getElementById('peEdgeVoice').value = sp.edge_voice || 'en-GB-RyanNeural';
+  document.getElementById('pePitch').value = sp.pitch ?? 0;
+  document.getElementById('pePitchVal').textContent = (sp.pitch ?? 0) + 'Hz';
+  document.getElementById('peKSpeed').value = sp.kokoro_speed ?? 1.0;
+  document.getElementById('peKSpeedVal').textContent = Number(sp.kokoro_speed ?? 1.0).toFixed(2) + 'x';
+  document.getElementById('pePri').value = sp.primary || '#38bdf8';
+  document.getElementById('peSec').value = sp.secondary || '#eab308';
+  document.getElementById('peBg').value = sp.bg || '#060911';
+  document.getElementById('peGreet').value = sp.greeting || '';
+  document.getElementById('pePrompt').value = sp.prompt || '';
+}
+
+async function previewEditorVoice() {
+  await api('/api/persona/test_voice', 'POST', {
+    tts_mode: document.getElementById('peTtsMode').value,
+    kokoro_voice: document.getElementById('peKokoroVoice').value,
+    kokoro_speed: +document.getElementById('peKSpeed').value,
+    edge_voice: document.getElementById('peEdgeVoice').value,
+    pitch: +document.getElementById('pePitch').value,
+    text: document.getElementById('peGreet').value.trim() || 'All systems operational.',
+  });
+  toast('Playing voice sample...');
+}
+
+async function testActiveVoice() {
+  if (!STATE) return;
+  const p = STATE.persona;
+  await api('/api/persona/test_voice', 'POST', {
+    tts_mode: p.tts_mode, kokoro_voice: p.kokoro_voice, kokoro_speed: p.kokoro_speed,
+    edge_voice: p.edge_voice, pitch: p.pitch, text: p.greeting || (p.display + ' online.'),
+  });
+  toast('Testing ' + p.display + ' voice...');
+}
+
+async function savePersonaEditor() {
+  const key = document.getElementById('editPersonaSel').value;
+  await api('/api/persona/update', 'POST', {
+    key,
+    display: document.getElementById('peDisplay').value.trim() || key,
+    wake_words: document.getElementById('peWakes').value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean),
+    tts_mode: document.getElementById('peTtsMode').value,
+    kokoro_voice: document.getElementById('peKokoroVoice').value,
+    kokoro_speed: +document.getElementById('peKSpeed').value,
+    edge_voice: document.getElementById('peEdgeVoice').value,
+    pitch: +document.getElementById('pePitch').value,
+    primary: document.getElementById('pePri').value,
+    secondary: document.getElementById('peSec').value,
+    bg: document.getElementById('peBg').value,
+    greeting: document.getElementById('peGreet').value.trim(),
+    prompt: document.getElementById('pePrompt').value.trim(),
+  });
+  toast('Saved persona & rebuilt wake engine!');
+}
+
+// --- Server-Sent Events (SSE) Push Stream (Replaces 16 HTTP polls/sec!) ---
+function connectSSE() {
+  const es = new EventSource('/api/events');
+  es.addEventListener('state', e => {
+    try { applyStateSnapshot(JSON.parse(e.data)); } catch (_) {}
+  });
+  es.addEventListener('live', e => {
+    try {
+      LIVE = JSON.parse(e.data);
+      document.getElementById('statusPill').textContent = LIVE.status;
+      document.getElementById('liveMeterFill').style.width = Math.min(100, Math.round((LIVE.level || 0) * 100)) + '%';
+      document.getElementById('talkBtn').textContent = LIVE.recording ? 'Done (F8)' : 'Talk (F8)';
+    } catch (_) {}
+  });
+  es.onerror = () => { es.close(); setTimeout(connectSSE, 1500); };
+}
+
+// --- Actions ---
+async function switchPersona(key) {
+  await api('/api/persona/switch', 'POST', { persona: key, greet: true });
+  document.getElementById('editPersonaSel').value = key;
+  setTimeout(loadPersonaEditor, 180);
+}
+async function setListenMode(mode) {
+  await api('/api/listen_mode', 'POST', { mode });
+  toast(mode === 'wake' ? 'WAKE: sherpa-onnx streaming wake word' : (mode === 'active' ? 'ACTIVE: Silero VAD (no wake word)' : 'PUSH: Press F8 or click Core'));
+}
+async function runTool(name, args) { const r = await api('/api/tool/run', 'POST', { name, args }); toast(r.result || 'Done'); }
+async function killPid(pid, name) { const r = await api('/api/tool/run', 'POST', { name: 'kill_process_by_pid', args: { pid } }); toast(r.result || ('Killed ' + name)); }
+async function sendInput() {
+  const inp = document.getElementById('chatInput'), txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  await api('/api/chat', 'POST', { text: txt });
+}
+async function sendQuick(txt) { await api('/api/chat', 'POST', { text: txt }); }
+async function seeScreen() {
+  const inp = document.getElementById('chatInput');
+  const q = inp.value.trim() || 'What is on my screen right now? Summarize concisely.';
+  inp.value = '';
+  await api('/api/chat', 'POST', { text: 'Use analyze_screen to answer: ' + q });
+}
+async function toggleOrb() { const r = await api('/api/orb/toggle', 'POST'); toast(r.visible ? 'Floating Orb ON' : 'Floating Orb Hidden'); }
+async function resyncMic() {
+  toast('Re-scanning Windows audio & Bluetooth earbuds...');
+  const r = await api('/api/mic/refresh', 'POST');
+  hydrateMics(r.mics, STATE ? STATE.config.mic_device_index : null);
+  toast('Audio synced! Mic: ' + (r.active_mic || 'Auto'));
+}
+async function addTrigger() {
+  const phrase = document.getElementById('trPhrase').value.trim();
+  const tool = document.getElementById('trTool').value;
+  const arg = document.getElementById('trArg').value.trim();
+  if (!phrase) return toast('Enter a spoken trigger phrase');
+  await api('/api/triggers/add', 'POST', { phrase, spec: tool + '|' + arg });
+  document.getElementById('trPhrase').value = ''; document.getElementById('trArg').value = '';
+  toast('Saved 0ms voice macro!');
+}
+async function delTrigger(phrase) { await api('/api/triggers/delete', 'POST', { phrase }); }
+async function browseApp() {
+  const res = await api('/api/apps/browse', 'POST');
+  if (res.path) {
+    document.getElementById('appPath').value = res.path;
+    if (!document.getElementById('appName').value.trim()) {
+      document.getElementById('appName').value = res.path.split(/[\\/]/).pop().replace(/\.[^.]+$/, '').toLowerCase();
+    }
+  }
+}
+async function addApp() {
+  const name = document.getElementById('appName').value.trim(), path = document.getElementById('appPath').value.trim();
+  if (!name || !path) return toast('Enter both voice name and path');
+  await api('/api/apps/add', 'POST', { name, path });
+  document.getElementById('appName').value = ''; document.getElementById('appPath').value = '';
+  toast('Added ' + name);
+}
+async function delApp(name) { await api('/api/apps/delete', 'POST', { name }); }
+async function addRoutine() {
+  const name = document.getElementById('rtName').value.trim();
+  if (!name) return toast('Enter a routine name');
+  await api('/api/routines/add', 'POST', {
+    name, apps: document.getElementById('rtApps').value, urls: document.getElementById('rtUrls').value,
+    volume: document.getElementById('rtVol').value, brightness: document.getElementById('rtBri').value,
+    timer_min: document.getElementById('rtTimer').value, persona: document.getElementById('rtPersona').value,
+    skill_style: document.getElementById('rtSkill').value,
+  });
+  ['rtName','rtApps','rtUrls','rtVol','rtBri','rtTimer'].forEach(id => document.getElementById(id).value = '');
+  toast('Saved mode: ' + name);
+}
+async function delRoutine(name) { await api('/api/routines/delete', 'POST', { name }); }
+async function addAlarm() {
+  const t = document.getElementById('alTime').value.trim(), l = document.getElementById('alLabel').value.trim() || 'Alarm';
+  if (!t) return toast('Enter HH:MM (24h)');
+  const r = await api('/api/alarms/add', 'POST', { time_24h: t, label: l });
+  document.getElementById('alTime').value = ''; document.getElementById('alLabel').value = '';
+  toast(r.result);
+}
+async function delAlarm(id) { await api('/api/alarms/delete', 'POST', { id }); }
+async function addMemory() {
+  const fact = document.getElementById('memInput').value.trim();
+  if (!fact) return;
+  await api('/api/memory/add', 'POST', { fact });
+  document.getElementById('memInput').value = ''; toast('Memory saved');
+}
+async function delMemory(index) { await api('/api/memory/delete', 'POST', { index }); }
+async function addContact() {
+  const name = document.getElementById('waName').value.trim(), phone = document.getElementById('waPhone').value.trim();
+  if (!name || !phone) return toast('Enter name and phone');
+  await api('/api/contacts/add', 'POST', { name, phone });
+  document.getElementById('waName').value = ''; document.getElementById('waPhone').value = '';
+  toast('Saved WhatsApp contact');
+}
+async function delContact(name) { await api('/api/contacts/delete', 'POST', { name }); }
+async function fetchModels() {
+  toast('Testing key & fetching live models...');
+  try {
+    const prov = document.getElementById('cfgProvider').value;
+    const key = (prov === 'hybrid' || prov === 'groq') ? document.getElementById('cfgGroqKey').value.trim()
+      : (prov === 'gemini' ? document.getElementById('cfgGeminiKey').value.trim() : document.getElementById('cfgOtherKey').value.trim());
+    const res = await api('/api/models/fetch', 'POST', { provider: prov, base_url: document.getElementById('cfgUrl').value.trim(), api_key: key });
+    populateModelDropdowns(res.models, STATE ? STATE.gemini_models : [], res.models[0], document.getElementById('cfgVisModel').value);
+    toast(`Connected! Loaded ${res.models.length} live models`);
+  } catch (e) { toast('Error: ' + e.message); }
+}
+async function saveSettings() {
+  const micRaw = document.getElementById('cfgMic').value;
+  await api('/api/settings', 'POST', {
+    provider: document.getElementById('cfgProvider').value,
+    base_url: document.getElementById('cfgUrl').value.trim(),
+    groq_api_key: document.getElementById('cfgGroqKey').value.trim(),
+    groq_stt_model: document.getElementById('cfgGroqStt').value,
+    gemini_api_key: document.getElementById('cfgGeminiKey').value.trim(),
+    other_api_key: document.getElementById('cfgOtherKey').value.trim(),
+    chat_model: document.getElementById('cfgChatModel').value,
+    vision_model: document.getElementById('cfgVisModel').value,
+    user_name: document.getElementById('cfgUserName').value.trim() || 'Boss',
+    custom_instructions: document.getElementById('cfgCustomInst').value.trim(),
+    memory_turns: +document.getElementById('cfgMemTurns').value,
+    fast_mode: document.getElementById('cfgFastMode').checked,
+    auto_failover: document.getElementById('cfgAutoFailover').checked,
+    ollama_fallback: document.getElementById('cfgOllamaFallback').checked,
+    mic_gain: +document.getElementById('cfgGain').value,
+    kws_threshold: +document.getElementById('cfgKwsThresh').value,
+    mic_device_index: micRaw === '' ? null : +micRaw,
+    talk_hotkey: document.getElementById('cfgHotkey').value,
+    silence_timeout: +document.getElementById('cfgSilence').value,
+    audio_ducking: document.getElementById('cfgDucking').checked,
+    bt_hd_audio_guard: document.getElementById('cfgBtGuard').checked,
+    tts_enabled: document.getElementById('cfgTtsOn').checked,
+    ui_opacity: +document.getElementById('cfgOpacity').value,
+    anim_speed: +document.getElementById('cfgAnimSpd').value,
+    anim_density: document.getElementById('cfgDensity').value,
+    orb_size: +document.getElementById('cfgOrbSize').value,
+    ui_font_size: +document.getElementById('cfgFontSz').value,
+    show_floating_orb: document.getElementById('cfgShowOrb').checked,
+    sound_fx: document.getElementById('cfgSfx').checked,
+    startup_greeting: document.getElementById('cfgGreet').checked,
+  });
+  toast('Settings saved & applied!');
+}
+async function makeShortcut(kind) {
+  try { const res = await api('/api/shortcut', 'POST', { kind }); toast(res.message); }
+  catch (e) { toast('Error: ' + e.message); }
+}
+async function quitApp() {
+  if (!confirm('Shut down background voice daemon & floating orb?')) return;
+  try { await api('/api/quit', 'POST'); } catch (e) {}
+  window.close();
+}
+
+// ==============================================================================
+// ZERO-IDLE-DRAIN 4D ENGINE + KINETIC PLASMA CORE (AUTO-PAUSES WHEN HIDDEN!)
+// ==============================================================================
+const bgCanvas = document.getElementById('bg4d');
+const bgCtx = bgCanvas.getContext('2d');
+function resizeBg() { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeBg); resizeBg();
+
+const V4 = [];
+for (let i = 0; i < 16; i++) V4.push([i&1?1:-1, i&2?1:-1, i&4?1:-1, i&8?1:-1]);
+const E4 = [];
+for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) { const j = i ^ (1 << b); if (j > i) E4.push([i, j]); }
+const O4 = [[1.5,0,0,0],[-1.5,0,0,0],[0,1.5,0,0],[0,-1.5,0,0],[0,0,1.5,0],[0,0,-1.5,0],[0,0,0,1.5],[0,0,0,-1.5]];
+const EO4 = [];
+for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) if ((i ^ 1) !== j) EO4.push([i, j]);
+
+const STARS = Array.from({ length: 42 }, () => ({
+  x: Math.random(), y: Math.random(), z: 0.35 + Math.random() * 0.85,
+  vx: (Math.random() - 0.5) * 0.00018, vy: (Math.random() - 0.5) * 0.00018,
+}));
+
+function stateColor() {
+  if (LIVE.state === 'LISTENING') return '#f59e0b';
+  if (LIVE.state === 'THINKING') return '#a78bfa';
+  if (LIVE.state === 'SPEAKING') return currentPersona.accent || '#4cc9f0';
+  if (LIVE.state === 'ERROR') return '#f87171';
+  return currentPersona.primary;
+}
+
+const coreCanvas = document.getElementById('coreCanvas');
+const coreCtx = coreCanvas.getContext('2d');
+let animT = 0, smoothLvl = 0, lastBgMs = 0;
+
+function project4D(verts, cx, cy, scale, a1, a2, a3) {
+  const c1 = Math.cos(a1), s1 = Math.sin(a1), c2 = Math.cos(a2), s2 = Math.sin(a2), c3 = Math.cos(a3), s3 = Math.sin(a3);
+  return verts.map(([x, y, z, w]) => {
+    const x1 = x * c1 - w * s1, w1 = x * s1 + w * c1;
+    const y1 = y * c2 - w1 * s2, w2 = y * s2 + w1 * c2;
+    const x2 = x1 * c3 - z * s3, z1 = x1 * s3 + z * c3;
+    const d4 = 2.55 / (3.35 - w2);
+    const d3 = 2.45 / (3.65 - z1 * d4);
+    return [cx + x2 * d4 * d3 * scale, cy + y1 * d4 * d3 * scale, w2];
+  });
+}
+
+function draw3DRing(ctx, cx, cy, radius, tiltX, tiltY, rotZ, color, width) {
+  ctx.beginPath();
+  const cx1 = Math.cos(tiltX), sx1 = Math.sin(tiltX), cy1 = Math.cos(tiltY), sy1 = Math.sin(tiltY), cz1 = Math.cos(rotZ), sz1 = Math.sin(rotZ);
+  for (let i = 0; i <= 42; i++) {
+    const a = (i / 42) * Math.PI * 2;
+    const x = Math.cos(a) * radius, y = Math.sin(a) * radius;
+    const y1 = y * cx1, z1 = y * sx1;
+    const x2 = x * cy1 + z1 * sy1, z2 = -x * sy1 + z1 * cy1;
+    const x3 = x2 * cz1 - y1 * sz1, y3 = x2 * sz1 + y1 * cz1;
+    const sc = 360 / (360 - z2);
+    i === 0 ? ctx.moveTo(cx + x3 * sc, cy + y3 * sc) : ctx.lineTo(cx + x3 * sc, cy + y3 * sc);
+  }
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+}
+
+function renderFrame(now) {
+  requestAnimationFrame(renderFrame);
+  // 0% GPU/CPU when window is minimized or hidden!
+  if (document.hidden) return;
+
+  smoothLvl = smoothLvl * 0.72 + (LIVE.level || 0) * 0.28;
+  const spdMul = STATE ? (STATE.config.anim_speed ?? 1.0) : 1.0;
+  const density = STATE ? (STATE.config.anim_density || 'med') : 'med';
+  const baseSpd = LIVE.state === 'THINKING' ? 0.025 : (LIVE.state === 'LISTENING' || LIVE.state === 'SPEAKING' ? 0.018 : 0.008);
+  animT += baseSpd * spdMul;
+  const col = stateColor();
+  const sec = currentPersona.secondary || '#eab308';
+
+  // Cap full-screen 4D background to silky 30 FPS (cuts GPU load in half with zero visual drop!)
+  if (now - lastBgMs >= 32) {
+    lastBgMs = now;
+    const W = bgCanvas.width, H = bgCanvas.height;
+    bgCtx.fillStyle = currentPersona.bg || '#060911';
+    bgCtx.fillRect(0, 0, W, H);
+
+    if (density !== 'off') {
+      const cx = W * (0.57 + (mouseX - 0.5) * 0.03), cy = H * (0.50 + (mouseY - 0.5) * 0.03);
+      const bloom = bgCtx.createRadialGradient(cx, cy, 12, cx, cy, Math.max(W, H) * 0.55);
+      bloom.addColorStop(0, col + '18'); bloom.addColorStop(0.5, sec + '09'); bloom.addColorStop(1, 'transparent');
+      bgCtx.fillStyle = bloom; bgCtx.fillRect(0, 0, W, H);
+
+      if (density === 'high' || density === 'med') {
+        for (let i = 0; i < STARS.length; i++) {
+          const s = STARS[i];
+          s.x = (s.x + s.vx * (1 + smoothLvl * 2) + 1) % 1;
+          s.y = (s.y + s.vy * (1 + smoothLvl * 2) + 1) % 1;
+          bgCtx.fillStyle = col + '35';
+          bgCtx.beginPath(); bgCtx.arc(s.x * W, s.y * H, 1.1 * s.z, 0, Math.PI * 2); bgCtx.fill();
+        }
+      }
+
+      if (smoothLvl > 0.30 && Math.random() < 0.05) ripples.push({ r: 30, alpha: 0.24 });
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i]; rp.r += 4.2; rp.alpha *= 0.96;
+        if (rp.alpha < 0.01) { ripples.splice(i, 1); continue; }
+        bgCtx.strokeStyle = col + Math.floor(rp.alpha * 255).toString(16).padStart(2, '0');
+        bgCtx.lineWidth = 1.1; bgCtx.beginPath(); bgCtx.arc(cx, cy, rp.r, 0, Math.PI * 2); bgCtx.stroke();
+      }
+
+      const baseS = Math.min(W, H) * (0.31 + smoothLvl * 0.04);
+      const P4 = project4D(V4, cx, cy, baseS, animT * 0.7 + mouseX * 0.3, animT * 0.45 + mouseY * 0.3, animT * 0.28);
+      bgCtx.lineWidth = 1.05;
+      for (const [i, j] of E4) {
+        const d = ((P4[i][2] + P4[j][2]) * 0.5 + 1.5) / 3.0;
+        const aHex = Math.floor(Math.max(0.06, Math.min(0.28, d * 0.25)) * 255).toString(16).padStart(2, '0');
+        bgCtx.strokeStyle = col + aHex;
+        bgCtx.beginPath(); bgCtx.moveTo(P4[i][0], P4[i][1]); bgCtx.lineTo(P4[j][0], P4[j][1]); bgCtx.stroke();
+      }
+      if (density === 'high') {
+        const PO = project4D(O4, cx, cy, baseS * 0.56, -animT * 0.9, animT * 0.78, -animT * 0.48);
+        bgCtx.strokeStyle = sec + '24'; bgCtx.lineWidth = 0.85; bgCtx.beginPath();
+        for (const [i, j] of EO4) { bgCtx.moveTo(PO[i][0], PO[i][1]); bgCtx.lineTo(PO[j][0], PO[j][1]); }
+        bgCtx.stroke();
+      }
+    }
+  }
+
+  // 2. 60 FPS KINETIC PLASMA CORE
+  const cw = coreCanvas.width, ch = coreCanvas.height, rx = cw / 2, ry = ch / 2;
+  coreCtx.clearRect(0, 0, cw, ch);
+
+  const cg = coreCtx.createRadialGradient(rx, ry, 6, rx, ry, cw * 0.47);
+  cg.addColorStop(0, col + '44'); cg.addColorStop(0.45, sec + '16'); cg.addColorStop(1, 'transparent');
+  coreCtx.fillStyle = cg; coreCtx.beginPath(); coreCtx.arc(rx, ry, cw * 0.47, 0, Math.PI * 2); coreCtx.fill();
+
+  draw3DRing(coreCtx, rx, ry, cw * 0.40, 1.05 + 0.15 * Math.sin(animT), animT * 0.9, animT * 0.35, col + '99', 1.6);
+  draw3DRing(coreCtx, rx, ry, cw * 0.37, -0.95, animT * 1.15 + 1.1, -animT * 0.5, sec + '88', 1.4);
+  draw3DRing(coreCtx, rx, ry, cw * 0.33, 0.55, -animT * 0.75 + 2.2, animT * 0.7, (currentPersona.accent || '#e2e8f0') + '55', 1.1);
+
+  coreCtx.beginPath();
+  const pts = 84, rWave = cw * 0.27;
+  for (let i = 0; i <= pts; i++) {
+    const a = (i / pts) * Math.PI * 2;
+    const rr = rWave + Math.sin(a * 6 + animT * 4.5) * (2.5 + smoothLvl * 14) + Math.cos(a * 11 - animT * 6.2) * (1.2 + smoothLvl * 7);
+    const x = rx + Math.cos(a) * rr, y = ry + Math.sin(a) * rr;
+    i === 0 ? coreCtx.moveTo(x, y) : coreCtx.lineTo(x, y);
+  }
+  coreCtx.strokeStyle = col + 'dd'; coreCtx.lineWidth = 1.9; coreCtx.stroke();
+
+  if (LIVE.timer && LIVE.timer.total > 0) {
+    const frac = Math.max(0.02, LIVE.timer.remaining / LIVE.timer.total);
+    coreCtx.strokeStyle = '#f59e0b'; coreCtx.lineWidth = 3.5;
+    coreCtx.beginPath(); coreCtx.arc(rx, ry, cw * 0.44, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); coreCtx.stroke();
+  }
+
+  const rSphere = cw * 0.175 + smoothLvl * 5.5 + Math.sin(animT * 2.4) * 1.3;
+  const sg = coreCtx.createRadialGradient(rx - rSphere * 0.28, ry - rSphere * 0.28, 2, rx, ry, rSphere);
+  sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.28, col); sg.addColorStop(0.75, sec + 'bb'); sg.addColorStop(1, 'rgba(6, 9, 17, 0.92)');
+  coreCtx.shadowColor = col; coreCtx.shadowBlur = 16;
+  coreCtx.fillStyle = sg;
+  coreCtx.beginPath(); coreCtx.arc(rx, ry, rSphere, 0, Math.PI * 2); coreCtx.fill();
+  coreCtx.shadowBlur = 0;
+
+  coreCtx.fillStyle = '#eef2f8';
+  coreCtx.font = '700 10px Consolas, monospace';
+  coreCtx.textAlign = 'center';
+  coreCtx.fillText(LIVE.state === 'ONLINE' ? (currentPersona.display || 'J.A.R.V.I.S.') : LIVE.state, rx, ry + cw * 0.45);
+}
+
+api('/api/state').then(applyStateSnapshot).catch(() => {});
+connectSSE();
+requestAnimationFrame(renderFrame);
+</script>
+</body>
+</html>
